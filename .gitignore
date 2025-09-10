@@ -1,0 +1,9 @@
+# ambiente virtual
+chatbot/
+
+# python
+__pycache__/
+*.pyc
+
+# variáveis de ambiente
+.env
