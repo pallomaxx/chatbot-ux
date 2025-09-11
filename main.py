@@ -66,7 +66,7 @@ Regra:
         resposta_texto = limpar_formatacao(resposta_texto)
         print("Chatbot:", resposta_texto, "\n")
 
-        # Adiciona resposta do bot ao histórico (role correta: "model")
+        # Adiciona resposta do bot ao histórico 
         contents.append(
             types.Content(
                 role="model",
