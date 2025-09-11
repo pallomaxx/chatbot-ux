@@ -6,17 +6,15 @@ from dotenv import load_dotenv
 
 load_dotenv()  # carrega as variáveis do arquivo .env
 
-
 def limpar_formatacao(texto):
     # Remove **, *, _ e outros marcadores de Markdown
     return re.sub(r"(\*{1,2}|_{1,2}|`|#+)", "", texto)
-
 
 def generate():
     client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
     model = "gemini-2.5-flash"
 
-    #Contexto
+    # Contexto inicial do chatbot
     contents = [
         types.Content(
             role="user",
@@ -32,31 +30,32 @@ Tópicos incluídos:
 - Conceitos: persona, jornada do usuário, design centrado no usuário, testes
 
 Regra:
-- Sempre responda em português, de forma clara, resumida, direta e simpática.
+- Sempre responda em português, de forma clara, resumida e simpática, sem comprimentos ou saudações.
 """)],
         )
     ]
 
     print("Chatbot: Olá, como eu posso te ajudar hoje sobre UX/UI Design?\n")
 
-    question_count = 0
     max_questions = 3
     respostas = []
 
-    # Loop para receber perguntas do usuário
-    while question_count < max_questions:
+    for _ in range(max_questions):
         user_input = input("Você: ")
+
+        # Adiciona pergunta do usuário ao histórico
         contents.append(
             types.Content(
                 role="user",
-                parts=[types.Part.from_text(text=user_input)],
+                parts=[types.Part.from_text(text=user_input)]
             )
         )
 
-        print('\n')
-        
-        resposta_texto = "" # variável para armazenar a resposta completa do bot
+        resposta_texto = ""
 
+        print ('\n')
+
+        # Gera resposta do bot
         for chunk in client.models.generate_content_stream(
             model=model,
             contents=contents,
@@ -64,18 +63,24 @@ Regra:
         ):
             resposta_texto += chunk.text
 
-        # Limpa qualquer formatação Markdown da resposta
         resposta_texto = limpar_formatacao(resposta_texto)
         print("Chatbot:", resposta_texto, "\n")
 
-         # Guarda a resposta para gerar o resumo depois
-        respostas.append(resposta_texto.strip())
-        question_count += 1
+        # Adiciona resposta do bot ao histórico (role correta: "model")
+        contents.append(
+            types.Content(
+                role="model",
+                parts=[types.Part.from_text(text=resposta_texto)]
+            )
+        )
 
-    # Resumo
+        respostas.append(resposta_texto.strip())
+
+    # Resumo da conversa
     print("\n--- Resumo da conversa ---")
     resumo_prompt = (
-        "Faça um resumo curto e simpático sobre os pontos de UX/UI explicados nas respostas anteriores. Não liste perguntas, apenas os assuntos explicados."
+        "Faça um resumo curto e simpático sobre os pontos de UX/UI explicados nas respostas anteriores. "
+        "Não liste perguntas, apenas os assuntos explicados."
     )
 
     resumo_request = [
@@ -83,7 +88,7 @@ Regra:
             role="user",
             parts=[types.Part.from_text(
                 text=resumo_prompt + "\n\nRespostas:\n" + "\n".join(respostas)
-            )],
+            )]
         )
     ]
 
@@ -97,7 +102,6 @@ Regra:
 
     resumo_texto = limpar_formatacao(resumo_texto)
     print(resumo_texto, "\n")
-
 
 if __name__ == "__main__":
     generate()
